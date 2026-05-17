@@ -1,0 +1,586 @@
+---
+##title: "ElizondoSánchezAlina_Proyecto2"
+author: "Alina Elizondo Sánchez"
+date: "`r format(Sys.Date())`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: readable
+    df_print: paged
+  word_document:
+    toc: true
+  pdf_document:
+    toc: true
+fontsize: 11pt
+geometry: margin=1in
+---
+
+<div style="text-align: right;">
+<img src="logo.png" width="120">
+</div>
+
+<center>
+**UNIVERSIDAD ESTATAL A DISTANCIA** 
+
+**VICERRECTORÍA ACADÉMICA**
+
+**ESCUELA DE CIENCIAS EXACTAS Y NATURALES** 
+
+**SISTEMAS DE INFORMACIÓN EN SALUD**
+
+**CÁTEDRA GESTIÓN DE LA INFORMACIÓN EN SALUD**
+
+<br><br>
+<br><br>
+**PROYECTO #2**
+<br><br>
+
+Asignatura:
+03575- Programación Estadística en Salud I
+<br><br>
+Estudiante: Alina Elizondo Sánchez
+<br><br>
+Número de cédula de identidad: 0604630347
+<br><br>
+Centro Universitario: Puntarenas (09)
+<br><br>
+Tutor: Marvin Suarez Benson
+<br><br>
+Fecha entrega: 23/11/2025
+<br><br>
+III CUATRIMESTRE 2025
+
+</center>
+\pagebreak
+
+\pagebreak
+
+# ANÁLISIS ESTADÍSTICO DE SUBSIDIOS FARMACEUTICOS PARA MEDICAMENTOS DE TIPO ANTIDIABÉTICOS 
+
+**Descripción:** La estructura de datos llamado “tsibbledata::PBS” en R es un conjunto de datos incluido en el paquete tsibbledata, diseñado para trabajar 
+con datos temporales en formato "tidy" utilizando la estructura de datos tsibble. El conjunto de datos PBS (Pharmaceutical Benefits Scheme) contiene información sobre subsidios farmacéuticos en Australia. 
+
+```{r}
+#Cargar librerías
+
+library(tsibbledata) 
+library(tsibble) 
+library(dplyr) 
+```
+
+```{r}
+# Uso de datos PBS 
+PBS 
+
+# Estructura 
+PBS %>% glimpse() 
+
+# Comprobar índice y claves 
+PBS %>% tsibble::key_vars() 
+PBS %>% tsibble::index_var() 
+
+# Filtrar antidiabéticos (ATC2 == "A10") que será el tipo de datos que #utilizaremos para este proyecto. 
+pbs_a10 <- PBS %>% filter(ATC2 == "A10")
+```
+#***********************************************************
+
+# DESARROLLO DE EJERCICIOS
+## Ejercicio 1.  Cargar PBS, filtrar A10 y glosario rápido
+**Objetivo:** Obtener la serie de recetas de antidiabéticos (ATC2 == “A10”) y entender las variables clave realizando análisis estadístico descriptivo.
+```{r}
+#1 Conteo de concession
+table(pbs_a10$Concession)
+```
+**Interpretación:** Muestra la cantidad de beneficiarios según tipo(concesión vs. general). En este caso, se registraron 408 beneficiarios tanto para concessional como para general.
+
+```{r}
+#2 Recetas por mes
+head(pbs_a10,3) %>%
+index_by (Mes = yearmonth(Month)) %>%
+summarise (total_recetas_anuales = sum(Scripts))
+```
+**Interpretación:** Muestra el total de recetas registradas cada mes durante 18 meses, que comprenden desde julio de 1991 a diciembre de 1992. Así que se puede conocer que el mes que recibió más recetas fue julio de 1992, con un total de 101765,seguido de abril de 1992 con 97315. También se puede comparar un mes en distinto año, por ejemplo, septiembre de 1991 registró 76255 recetas, mientras que septiembre del 1992	87027 recetas. Esa alza puede referirnos a contextos como aumento de la población diabética. 
+
+```{r}
+#3 Conteo de Type
+table(pbs_a10$Type)
+```
+**Interpretación:** Cuenta la cantidad de pagos según  tipo de pago/transacción.En co- pagos se registraron 408 y en red de seguridad 408.
+
+```{r}
+#4 Suma total de recetas
+sum(pbs_a10$Scripts)
+```
+
+**Interpretación:** Contabiliza el número de recetas/dispensaciones.
+Con relación a todos los registros que comorenden este período de tiempo de la base de datos se registran 61.353901 recetas.
+
+```{r}
+#5 Promedio y suma de recetas por concepción
+head(pbs_a10, 10) %>% 
+group_by(Concession) %>%
+summarise(Scripts_media= mean(Scripts), Scripts_sum= sum(Scripts))
+```
+
+**Interpretación:** Muestra las 10 primeras recetas por concepción según total y promedio de cada mes comprendido entre julio de 1991 a abril de 1992.
+
+
+```{r}
+#6 Resumen de variable Cost
+summary(pbs_a10$Cost)
+```
+**Interpretación:** Se obtiene un costo minimo  asociado en dólares australianos de 3319 y un costo máximo de 16692952. Lo que indica costos muy variables dependiendo del tipo de medicamento.También se obtiene el primer y tercer cuartil, la mediana y la mediana. Como el proemdio es mayor que la mediana se confirma que hay precios muy variables.
+
+```{r}
+#7 Resumen de variable Cost
+pbs_a10 %>% count(Concession)
+```
+
+**Interpretación**: Hay 408 registros de recetas con beneficiarios con concepción y 408 recetas de beneficiarios generales. 
+Se concluye que los tipos de beneficiarios son iguales.
+
+
+
+
+## Ejercicio 2. Tipificar fechas y construir serie mensual agregada
+**Objetivo:**  Agregar a nivel país (suma de estados) la serie mensual del campo **Scripts**. 
+Mostrar el tsibble mensual con dos columnas: Month y Scripts. 
+Nota: Esta será la serie principal de demanda **A10**.
+```{r}
+##Cargar librerías
+library(lubridate)
+
+
+recetas_mensuales <- pbs_a10 %>%
+  index_by(Month) %>% # construcción de la serie mensual
+  summarise(Scripts = sum(Scripts)) %>% #suma las recetas por mes
+  as_tsibble(index = Month)
+
+recetas_mensuales
+
+```
+
+**Interpretación:** Se muestra un tsibble mensual con dos columnas: Month y Scripts. Para los diez primeros datos, se puede visualizar que el mes con más recetas fue enero del 1992 con 175199	y febrero de 1992 tiene es el que registra menos recetas, con un total de 95018. Entonces se debe analizar como de un mes a otro hay un cambio tan abrupto. 
+
+
+
+
+
+## Ejercicio 3. Gráfica: Serie de línea y boxplot estacional
+**Objetivo:**  Visualizar tendencia y estacionalidad intra-anual. 
+```{r}
+#Grafico de líneas
+
+##Cargar librería
+library(ggplot2)
+library(dplyr)
+library (scales)
+
+##Agregación de recetas mensuales
+agregacion_mensual <- pbs_a10 %>%
+  index_by(Month)%>%
+  summarise(Recetas = sum(Scripts), .groups = "drop")
+            
+##Creación de gráfico
+ggplot(agregacion_mensual, aes(x = Month, y = Recetas))+
+  geom_smooth(method = "lm", color = "black")+
+  geom_line(color= "blue", size = 1) + 
+  geom_point(color= "red")+
+  labs(title = "Recetas A10 (antidiabéticos) – Serie mensual agregada", 
+  x = "Mes", y = "Recetas (Scripts)",
+  caption = "Nota: Incluye datos de los años 90")+
+  scale_y_continuous(labels = label_number())+
+  theme_bw()
+```
+
+**Interpretación:* En este gráfico se puede visualizar una tendencia creciente y una estacionalidad intra-anual con ascensos y descensos, los cuales están asociados por factores cíclicos.
+
+
+```{r}
+#Gráfico de boxplot
+##Cargar librería
+library(ggplot2)
+library (lubridate)
+library(scales)
+
+##Creación de gráfico
+pbs_a10 %>%
+  mutate(Mes = month(Month, label= TRUE))%>%
+  
+ggplot(aes(x = Mes, y = Scripts))+
+  geom_boxplot(fill = "lightblue", color = "black")+
+  labs(title = "Estacionalidad: distribución por mes del año", 
+  x = "Mes (1-12)", y = "Recetas") +
+  scale_y_continuous(labels = label_number()) + 
+  theme(axis.ticks = element_line(color = 2,
+                                  linewidth = 2))+
+ theme(axis.text.x = element_text(color = "cyan2",
+                                  size = 12),
+       axis.text.y = element_text(color = "red",
+                                  size = 10,
+                                  hjust = 1))
+  theme_classic()
+```
+**Interpretación:** Este boxplot resume los valores de cada mes de un año.
+El mes de enero, posee la mediana más alta y marzo y abril presentan las medianas más bajas. De hecho, se nota que la distribución en las medianas es muy variada, lo cual indica que existen sesgos. Eso se comprueba por medio de los valores atípicos entre los meses de enero y agosto. 
+Por otro lado, de agosto a diciembre, las cajas tienden a ser más largas, lo cual demuestra que hay mayor dispersión.
+En general, se presenta una distribución asimétrica y muchos valores atípicos.
+
+
+
+
+## Ejercicio 4.Separar tendencia, estacionalidad y residuo.
+**Objetivo:** identificar evolución de cada componente en un gráfico. 
+Investigue el uso de Descomposición STL. 
+```{r}
+
+#Cargar librerías
+#install.packages("feasts")
+library(feasts) #Para la descomposición
+library (fabletools)
+
+##Eliminar la notación científica
+options(scipen=999)
+#Descomposición STL
+stl <- recetas_mensuales %>%
+  model(STL(Scripts~ trend(window = 15)+ # variable a descomponer y suavizamiento en 15 períods
+              season(window = "periodic"),# estacionalidad
+            robust = TRUE)) #menos sensibilidad a datos atípicos
+
+#Extrae los componentes tendencia, estacionalidad y residuo
+comp <- components(stl)
+
+#Grafico
+autoplot(comp) +
+ labs(y = "Total de recetas", title = "Descomposición STL\nTotal de recetas por año según tendencia, estacionalidad y residuo ")+
+  guides(colour = guide_legend(title = "series"))
+
+```
+
+**Interpretación:**
+
+1) **Panel de original o observado (Scripts):** En este primer panel se observa la serie temporal original de las recetas, su tendencia es creciente, su estacionalidad es variable.
+2) **Panel de tendencia(trend): ** Tal como se visualiza en el gráfico la tendencia es creciente. Iincia en los años noventa en 100000 y va creciendo significativamente, lo cual hace que  para el 2005, se eleva a un total de 500000 recetas.
+3) **Panel de estacionalidad(season_year):** La estacionalidad es positiva en algunos meses del año alcanzando las 60000, pero en otros meses se comportamiento es negativo cayendo a -30000
+4) **Panel de residuo(remainder): ** El residuo inicia en 0 y termina en -100000. 
+
+
+
+
+## Ejercicio 5. Suavización con promedio móvil (k = 3, 6, 12) 
+**Objetivo:** Reducir ruido para resaltar tendencia de corto/mediano plazo. 
+```{r}
+##Cargar la librería
+ if (!require("zoo")) install.packages("zoo")
+ library(zoo)
+
+##Eliminar la notación científica
+options(scipen=999)
+
+# Calcular promedio móvil de ventana 3 centrado 
+serie <-zoo(pbs_a10$Scripts)
+ media_movil_3 <- rollmean(pbs_a10$Scripts, k = 3,
+fill = NA, align = "center")
+# Calcular promedio móvil de ventana 6 centrado 
+ media_movil_6 <- rollmean(pbs_a10$Scripts, k = 6, 
+fill = NA, align = "center")
+# Calcular promedio móvil de ventana 12 centrado 
+ media_movil_12 <- rollmean(pbs_a10$Scripts, k = 12,
+fill = NA, align = "center")
+ 
+# Graficar
+ ts.plot(serie,
+ xlab="Tiempo",
+ ylab="Número de recetas",
+ main= "Suavización con promedio móvil",
+ col=  "red")
+ lines(media_movil_3, 
+ col="blue",
+ lwd=2)
+ lines(media_movil_6, 
+ col="green",
+ lwd=2)
+ lines(media_movil_12, 
+ col="orange",
+ lwd=2)
+
+```
+**Interpretación:**
+Mediante el suavizamiento por promedio móvil, se resalta la tendencia, ya que se reduce el ruido a corto plazo. Y permite conocer resultados a corto, mediana y largo plazo.
+Para la serie original (color rojo), se observan la tendencia real de las recetas. En una primera fase de 0 a 200 se observan picos muy elevados, luego entre 200 y 400 días se mantiene constante, de 400 a 600 se mantiene estacionario y de 600 a 800 los picos se mantienen, pero leves.
+
+**Promedio móvil (3 Períodos)** Se representa por medio de la línea azul. En esta se muestra tiene un comportamiento similiar a la original, pero con fluctuaciones más pequeñas.
+
+**Promedio móvil (6 Períodos)** Se representa por medio de la línea verde. En esta como se establecen más períodos se eliminan aún más el ruido, por lo que la serie se contempla más pareja.
+
+**Promedio móvil (12 Períodos)** Se representa por medio de la línea naranja. Está elimina drásticamente el ruido, permitiendo ver el comportamiento de formal más general, pero eliminando detalles importantes.
+
+
+
+
+## Ejercicio 6.  Modelo ETS (Errores, Tendencia, Estacionalidad) 
+**Objetivo:** Ajustar un ETS automático y leer sus componentes, donde se 
+visualice el tipo de ETS que es (aditivo/multiplicativo, con/ sin tendencia amortiguada). 
+```{r}
+#Cargar librerías
+library(tsibbledata)
+library(tsibble)
+library(dplyr)
+library(fable)
+library(ggplot2)
+library (scales)
+
+#Filtrar la serie (General, Co-payments)
+serie <- pbs_a10 %>%
+  filter(Concession == "General", Type == "Co-payments")
+
+#Ajustar ETS automático
+modelo_ETS <- serie %>% model(ETS(Cost))
+#Reportar modelo
+report(modelo_ETS)
+
+##Graficar componentes de ETS
+components(modelo_ETS) %>%
+  autoplot() +
+  labs(title = "Componentes del ETS en antidiabéticos")+
+  scale_y_continuous(labels = label_number())
+```
+**Interpretación:**
+Series: Cost 
+Model: ETS(M,A,M)
+
+El modelo demuestra según la primera letra (M) es multiplicativo, la segunda letra (A) tendencia aditiva y la tercera letra(M) estacionalidad multiplicativa. Esto permite indicar que el tipo de ETS  es multiplicativo y no posee tendencia amortiguada, sino aditiva.
+Luego, en alfa mide el tipo de observaciobes ( presentes o pasadas), beta controla beta, para indicar que tan rápido avanza la tendencia y gamma supervisa la estacionalidad.
+El modelo Holt-Winters (ETS) es esencial cuando se tiene tendecia y estacionalidad, ya que propicia un pronóstico robusto.
+
+
+
+
+## Ejercicio 7. Modelo ARIMA automático 
+**Objetivo:** Ajustar ARIMA y comparar con ETS anterior ejercicio 6.
+```{r}
+
+##Ajustar ARIMA
+# Cargar librería
+library(forecast)
+
+##Eliminar la notación científica
+options(scipen=999)
+
+#Convertir la serie a ts
+serie_ts <- ts(pbs_a10$Cost, frequency = 12)
+
+#Ajustar ARIMA automático
+fit <- auto.arima(serie_ts)
+
+#Graficar 
+ts.plot(serie_ts, fitted(fit), col = c("black", "red"))
+```
+
+```{r}
+##Ajustar ARIMA y comparar con ETS
+#Filtrar la serie (General, Co-payments)
+serie <- pbs_a10 %>%
+  filter(Concession == "General", Type == "Co-payments")
+
+#Ajustar ARIMA automático
+modelo_ARIMA  <- serie %>% model(ARIMA(Cost))
+
+#Reportar un modelo 
+  report(modelo_ARIMA)
+
+```
+**Interpretación** El resultado del método ARIMA muestra, (0, 1,4) no estacional, (0,0,2) estacional y [12] de doce meses.
+
+```{r}
+#Comparar ARIMA con ETS
+
+##Cargar librerías
+library(tsibbledata)
+library(tsibble)
+library(dplyr)
+library(fable)
+library(fabletools)
+library(ggplot2)
+
+##Filtrar la serie (General, Co-payments)
+serie <- pbs_a10 %>%
+  filter(Concession == "General", Type == "Co-payments") %>%
+  select(Month, Cost) %>%        
+  as_tsibble(index = Month) %>% 
+  fill_gaps()
+
+##Ajustar modelos
+modelos <- serie %>%
+  model(
+    ETS = ETS(Cost),
+    ARIMA = ARIMA(Cost)
+  )
+
+##Pronóstico (5 años)
+pronostico <- modelos %>% forecast(h = "5 years")
+
+##Gráfico
+pronostico %>%
+  autoplot(serie) +
+  labs(title = "Pronósticos ETS vs ARIMA",
+       y = "Costos", x = "Tiempo") +
+  theme_classic()
+
+```  
+**Interpretación:**
+El método de suavización ARIMA se muestra de color rosado y el ETS en color celeste. ARIMA muestra una línea muy suavizada que crece lentamente. Mientras que ETS, muestra más picos, esto porque pronóstica la tendencia y la estacionalidad.
+
+
+## Ejercicio 8.  Pronóstico 12 meses y gráfico comparado 
+**Objetivo:** Generar puntos y bandas de predicción para ETS y ARIMA, 
+donde se compara nivel, estacionalidad y ancho de intervalos.
+
+```{r}
+##Eliminar notación científica
+options(scipen=999)
+
+##Cargar librerías
+library(tsibbledata)
+library(tsibble)
+library(dplyr)
+library(fable)
+library(fabletools)
+library(ggplot2)
+
+##Filtrar la serie (General, Co-payments)
+serie <- pbs_a10 %>%
+  filter(Concession == "General", Type == "Co-payments") %>%
+  select(Month, Cost) %>%        
+  as_tsibble(index = Month) %>% 
+  fill_gaps()
+
+##Ajustar modelos
+modelos <- serie %>%
+  model(
+    ETS = ETS(Cost),
+    ARIMA = ARIMA(Cost)
+  )
+
+##Pronóstico (12 meses)
+pronostico <- modelos %>% forecast(h = "12 months")
+
+##Gráfico
+autoplot(pronostico, serie) +
+  facet_wrap(~.model, scales = "free_y") +
+  labs(title = "Comparación entre ETS y ARIMA", y = "Costos", x = "Tiempo") +
+  scale_color_manual(values = c("ETS" ="red", "ARIMA" = "green"))+
+  theme_classic()+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+**Interpretación:** En este caso se muestra un gráfico que compara ARIMA con ETS. En el se visualiza como ARIMA suaviza más el prónostico de los 12 meses. Mientras, ETS 
+muestra más picos, porque toma en cuenta la estacionalidad durante ese año.
+
+
+
+
+
+## Ejercicio 9. 
+### 9.1. Desarrollo de un gráfico ACF para verificar la función de autocorrelación por meses según el campo Scripts (definir 36 meses de rezago), utilizando la etiqueta siguiente:
+labs(title = "ACF de Scripts (A10)", x = "Rezago (meses)", y = "Autocorrelación")
+Para este gráfico pueden considerar los paquetes o bibliotecas que consideren.
+Identificar si se presentan picos pronunciados en el rezago 12 ⇒ estacionalidad anual.
+Si la autocorrelación es positiva.
+
+
+```{r}
+##Cargar librerías
+library(ggplot2)
+library (forecast)
+
+#Gráfico ACF
+##  Calcular la función de autocorrelación hasta 36 rezagos
+acf_result <- acf (pbs_a10$Scripts, lag.max = 36, plot =FALSE)
+acf_values <- acf_result$acf[ , 1, 1] #extraer valores de autocorrelación
+
+#Graficar el correlograma de autocorrelaciones
+ggAcf(pbs_a10$Scripts, lag.max = 36) +
+labs(title = "ACF de Scripts (A10)", x = "Rezago (meses)", y = "Autocorrelación")
+```
+**Interpretación:**
+En el eje horizontal se visualiza el rezago en 36 meses y en el vertical la autocorrelación.
+Las barras negras muestran el grado de correlación entre la serie en esos meses. Los meses con más regazos fueron el 1,12,24 y 36. Es decir, los meses de diciembre y enero en esos 3  años. No obstante, para el tercer año el rezago bajo considerablemente, obteniendo una correlación de menos de 0.75.
+Asimismo, el mes 30, obtuvo el menor regazo, posicionándose con una correlación de menos de 0.50.
+
+
+9.2. Desarrollo de  un gráfico  heatmap o mapa de calor para corroborar por (mes × año) el campo Scripts.
+Identificar cuáles son los patrones que presentan los colores según los meses x año.
+
+```{r}
+#Código base en R para agrupar el tiempo según Scripts
+pbs_a10_m <- PBS %>%
+  filter(ATC2 == "A10") %>%
+  mutate(Month = yearmonth(Month)) %>%
+  index_by(Month) %>%
+  summarise(Scripts = sum(Scripts, na.rm = TRUE)) %>%
+  as_tsibble(index = Month)
+
+pbs_a10_m
+
+#Cargar librerías
+library(dplyr)
+library(tsibble)
+library(lubridate)
+library(ggplot2)
+
+#Corroborar por (mes × año) el campo Scripts.
+pbs_a10_m <- pbs_a10 %>%
+  mutate (Month = yearmonth (Month)) %>%
+  index_by(Month) %>%
+  summarise(Scripts = sum(Scripts, na.rm = TRUE))%>%
+  as_tsibble(index = Month)
+  scripts_df <- pbs_a10 %>%
+  mutate(Year = year(Month),
+         MonthLab = month.abb[month(Month)]) %>%
+  group_by(Year, MonthLab) %>%
+  summarise(Scripts = sum(Scripts, na.rm = TRUE), .groups = "drop")
+
+# Gráfico heatmap
+ggplot(scripts_df, aes(x = MonthLab, y = factor(Year), fill = Scripts)) +
+  geom_tile(color = "white") +
+  scale_fill_gradient(low = "white", high = "red") +
+  labs(x = "Mes", y = "Año",
+       title = "Mapa de calor de prescripciones de antidiabéticos)")
+```
+**Interpretación:** En este mapa de calor se puede visualizar como conforme pasan los años se registran más recetas. Por ejemplo, en 1991 se obtenían alrededor de 100000, mientras que para el 2008 se contabilian cerca de 600000. Otro factor son los meses, por ejemplo, el mes de enero siempre se ha mantenido, como el que más recetas registra, mientras que el mes de febrero disminuyen las recetas considerablemente.
+
+
+
+# Referencias bibliográficas
+Bellosta, C. J. G. (2017). R para profesionales de los datos: Una introducción. https://luisxsuper.github.io/bibroxd/index.html
+
+Stackover (s. f.). ¿Cómo deshabilitar la notación científica?.  https://stackovercoder.es/programming/5352099/how-to-disable-scientific-notation
+
+R-charts. (s.f. )Ejes en ggplot2 [títulos, etiquetas, marcas, límites y escalas]. https://r-charts.com/es/ggplot2/ejes/
+
+Figueroa, R. (2025, febrero 27). Guía Principiantes: Visualización de Datos con R y ggplot2. Raúl Figueroa Blog. https://blog.raulfigueroapr.com/guia-ggplot2-principiantes/
+
+Mokhtar, K. I., Wan Nor Arifin, Tengku Muhammad Hanis Tengku. (s. f.). Chapter 5 Data Wrangling | Data Analysis in Medicine and Health using R. Recuperado 8 de octubre de 2025, de https://bookdown.org/drki_musa/dataanalysis/data-wrangling.html#data-wrangling-with-dplyr-package
+
+OTexts (Director). (2023, febrero 15). Principios y práctica de pronóstico: 3.6 Descomposición STL [Video recording]. https://www.youtube.com/watch?v=Q3JvdEiqv-4
+
+R CHARTS | Una colección de gráficos hechos con el lenguaje de programación R. (s. f.). R CHARTS | Una colección de gráficos hechos con el lenguaje de programación R.  https://r-charts.com/es/
+
+Suárez Benson, M. (2025). Módulo de aprendizaje. Análisis de series de tiempo. [Material complementario]
+
+
+
+
+
+
+
+### Rúbrica de calificación 
+
+| **Criterios**| **Excelente (3 pts)**| **Muy Bueno (2 pts)** | **Necesita Mejorar (1 pt)** | **No se Evidencia (0 pts)** |
+|-------------------|-----------------|-----------------------|---------------------------|------------------------|
+| **Elementos de la presentación de trabajos escritos** | Se evidencia que cumple los puntos solicitados de formato, portada, tabla de contenido y ortografía en el archivo .Rmd. | Se evidencia que cumple 3 de los puntos solicitados. | Se evidencia que cumple entre 2 y 1 de los puntos solicitados. | No se evidencia la información solicitada, no realiza la entrega del instrumento o lo deja en bandeja de borrador. |
+| **Ejercicios RStudio** | Se evidencia que desarrollo de 9 ejercicios solicitados de forma completa y correcta, cumpliendo los siguientes procedimientos:<br><br>**Procedimientos:**<br>Se evidencia que el estudiante cumple con los tres criterios solicitados de forma correcta:<br>• Prepara los datos solicitados en R.<br>• Resuelve el problema mostrando el resultado del código fuente en R y/o gráfico.<br>• Muestra la interpretación de los resultados obtenidos a partir de la ejecución del código en R. | Se evidencia que desarrolla entre 8 a 7 ejercicios solicitados de forma completa y correcta, cumpliendo con los procedimientos mencionados anteriormente. | Se evidencia que desarrolla entre 6 a 1 ejercicios solicitada de forma completa y correcta, cumpliendo con los procedimientos mencionados anteriormente. | No se evidencia la información solicitada, no realiza la entrega del instrumento, lo deja en bandeja de borrador o no entrega el archivo RStudio extensión en .Rmd ni los resultados de ejecución en Word (capturas de pantalla) o ambos. |
+| **Evaluación del conocimiento** | Se evidencia que la persona estudiante integra los tres elementos de forma correcta:<br>Prepara datos, define variables e imprime en consola el resultado.<br><br>Se evidencia que la persona estudiante demuestra el conocimiento del trabajo desarrollado de al menos 3 ejercicios de forma correcta.<br><br>Se evidencia que la persona estudiante realiza al menos tres ajustes en el código fuente (mejora, corrección o inclusión) solicitados por el tutor de manera completa y correcta. | Se evidencia que la persona estudiante integra al menos dos elementos de forma correcta.<br><br>Se evidencia que la persona estudiante demuestra el conocimiento del trabajo desarrollado de al menos 2 ejercicios de forma correcta.<br><br>Se evidencia que la persona estudiante realiza al menos dos ajustes en el código fuente (mejora, corrección o inclusión) solicitados por el tutor de manera completa y correcta. | Se evidencia que la persona estudiante integra al menos un elemento de forma correcta.<br><br>Se evidencia que la persona estudiante demuestra el conocimiento del trabajo desarrollado de al menos 1 ejercicio de forma correcta.<br><br>Se evidencia que la persona estudiante realiza al menos un ajuste en el código fuente (mejora, corrección o inclusión) solicitados por el tutor de manera completa y correcta. | No se presenta o no se evidencia ningún elemento de forma correcta.<br><br>No se presenta o no se evidencia el conocimiento de la estructura del trabajo de forma correcta. <br><br>No se presenta o no se evidencia el conocimiento de la estructura del trabajo de forma correcta.
+|**Total** |**15 pts**|**Pts obtenidos**||**Nota**|

@@ -1,0 +1,247 @@
+---
+title: "ElizondoSánchezAlina_Taller3"
+author: "Alina Elizondo Sánchez"
+date: "`r format(Sys.Date())`"
+output: html_document
+bibliography: ElizondoSánchezAlina_Taller3.bib
+---
+
+## Ejercicio 0: Visualizar estructura de datos de hospitalizaciones
+```{r}
+set.seed(123)
+hospitalizaciones <- data.frame(
+ Hospital = rep(c("Hospital México", "Hospital Calderón Guardia", "Hospital San Juan de Dios"), each = 10),
+ Casos = sample(80:200, 30, replace = TRUE),
+ Año = rep(2016:2025, 3)
+)
+ 
+head(hospitalizaciones)
+``` 
+**Interpretación:**
+El conjunto `hospitalizaciones` contiene 30 registros, representando el número anual de casos atendidos en tres hospitales nacionales.
+
+## Ejercicio 1: Calcular estadísticas descriptivas básicas
+```{r}
+###Resumen de casos
+summary(hospitalizaciones$Casos)
+###Suma de casos
+sum(hospitalizaciones$Casos)
+###Varianza de casos
+round(var(hospitalizaciones$Casos),2)
+###Desviación estándar de años
+round(sd(hospitalizaciones$Año),2)
+```
+
+**Interpretación: **
+En un resumen general de los casos por hospitalizaciones, se presenta lo siguiente, el mínimo de casos presentado por hospitalizaciones anuales fue de 86, el primer cuartil es de  112.8, la mediana es de 147 casos, el promedio es de 144.1, el tercer cuartil es de 171.8 y el mayor caso de  hospitalizaciones anuales encaló  a 200 casos.
+Luego, la suma de casos totales por hospitalización anual  es de 4322, la varianza de casos por hospitalización 1420.82 y la desviación estándar de año por hospitalización es de 2.92.
+
+## Ejercicio 2: Histograma de hospitalizaciones según “Casos”
+```{r}
+library(ggplot2)
+ggplot(hospitalizaciones, aes(x = Casos))+
+geom_histogram(bins = 9, fill="red", color= "blue")+
+labs(title = "Histograma de hospitalizaciones según “Casos” ",
+     x = "Casos",
+     y = "Frecuencia de hospitalización",
+     caption = "Fuente: Datos simulados")
+```
+
+**Interpretación:**
+En este histograma de hospitalizaciones según casos, se puede visualizar que hay mucha variabilidad. Entre los hallazgos más significativos están:
+
+- En la barra 8 se encuentra la frecuencia más baja con 1 hospitalización.
+
+- En la barra 7 se encuentra la frecuencia más alta con 6 hospitalizaciones.
+
+- Las barras 3, 4 y 5 poseen 3 casos de hospitalización.
+
+- Las barras 2 y 6 poseen 2 casos de hospitalización.
+
+- Y las barras 1 y 9 poseen 5 casos de hospitalización.
+
+## Ejercicio 3: Boxplot comparativo por hospital según hospitalizaciones
+X = hospital, Y = casos
+```{r}
+ggplot(hospitalizaciones, aes(x=Hospital,y=Casos))+
+  geom_boxplot(fill = c("green", "blue", "yellow"))+
+  geom_jitter(width = 0.2, alpha = 0.5)+
+  labs(title = "Boxplot comparativo por hospital según hospitalizaciones",
+       x= "Hospital", y ="Casos")
+
+##Método Turkey para revisar posibles outliers
+vals <-hospitalizaciones$Casos
+Q1 <- quantile(hospitalizaciones$Casos, 0.25) 
+Q3 <- quantile(hospitalizaciones$Casos, 0.75)
+IQR <- Q3 - Q1
+limites <-c(Q1 - 1.5 * IQR, Q3 + 1.5 * IQR)
+which(vals < limites[1]|vals > limites[2])
+
+
+```
+
+**Interpretación:**
+En este caso, tenemos tres hospitales, el Hospital Calderón Guardia, presenta la mediana más alta, llegando a alcanzar casi 175 casos, lo cual indica que tiene los datos más dispersos, seguido del Hospital San Juan de Dios con una mediana de alrededor de  128 casos y por último el Hospital México con una mediana de aproximadamente más de 125 casos.
+La dispersión parece ser más amplia en el Hospital San Juan de Dios.
+En el Hospital Mexico, los casos están más juntos, eso demuestra más estabilidad.
+Visualmente, no parecen haber outliers, o valores atípicos, lo cual se comprobó con el método Turkey.
+
+## Ejercicio 4: Filtrado simple de observaciones (usar función subset)
+Deberá listar únicamente los años con más de 150 hospitalizaciones
+
+ ```{r}
+ subset(hospitalizaciones, Casos > 150)
+ ```
+ 
+**Interpretación:**
+Con este subset se pueden observar los años con más de 150 hospitalizaciones.
+El año con más hospitalizaciones para el Hospital México fue en el 2023 con 197 casos.
+Por su parte, el Hospital Calderón Guardia ha entrado a la lista de más de 150 hospitalizaciones en 6 años, siendo el año 2018 el que más casos registro con un total de 197 casos. Por último, el Hospital San Juan de Dios ha entrado a la lista en 5 ocasiones, siendo el año 2017 en el cual registro más casos de hospitalizaciones con un total de 200 casos, los cuales lo posicionan como el número de casos más alto de hospitalizaciones de todos estos años y en comparación con los datos presentados en los otros dos hospitales.
+
+## Ejercicio 5: Cálculo de promedio por hospital según casos
+ ```{r message = FALSE}
+##Promedio general de todos los hospitales
+ round(mean(hospitalizaciones$Casos))
+## Cálculo de promedio por hospital según casos
+library(dplyr)
+hospitalizaciones %>%
+group_by(Hospital)%>%
+summarise (Promedio_Casos = mean (Casos))
+ ```
+ 
+**Interpretación:**
+En este caso tenemos que el *Hospital Calderón Guardia* reporta en promedio  **158** hospitalizaciones anuales, el *Hospital México* **139** y el *Hospital San Juan de Dios* **136**.
+El promedio general de todos estos 3  hospitales es de un promedio de **144** hospitalizaciones anuales.
+En este caso particular, el Hospital Calderón Guardia excede el promedio general.
+
+## Ejercicio 6: Desarrollar 5 referencias en APA6
+**Citas**
+
+- @pan_american_health_organization_snapshot_nodate
+
+- @ministerio_de_salud_costa_rica_plan_2018
+
+- @camacho_monge_comunidades_2022
+
+- @instituto_nacional_de_mujeres_cuarto_2023
+
+- @valle_bourrouet_inicio_2022
+
+# Sección II - Biblioteca ISLR2
+Usar en R:
+```{r} 
+library(ISLR2)
+data(Default)
+```
+
+
+## I Parte. Descripción del conjunto de datos
+
+### 1.1 Utilice la biblioteca ISLR2 para abrir el conjunto de datos llamado Default. 
+	Realizar resúmenes numéricos con head, str y summary.
+```{r}
+head(Default)
+str(Default)
+summary(Default)
+``` 
+ 
+**Interpretación: **
+Se tiene un dataframe de 10000 clientes, el cual contiene cuatro variables. El **default** es binario(Sí o No) será la variable dependiente que determina si existe o no  morosidad por parte de los clientes, la variable **student**,es binaria(Sí o No) indica si los clientes son o no son estudiantes, la variable **balance**, indica el promedio de la cuenta y la variable **income**, indica el  promedio de ingreso anual. También se muestra en str(Default), el tipo de variable, las cuales son factor y numérica. Y en el resumen se observan que existen 9667 personas que están al día y 333 que presentan morosidad, a su vez hay 7056 clientes que no son estudiantes y 2944 que son estudiantes.
+
+
+### 1.2	Analizar la matriz de correlaciones e interpretarla (incluir variable balance e income). 
+Usar cor y corrplot y en el gráfico usar parámetros: method = "number", type = "upper"
+```{r message = FALSE}
+##Cargar librería
+library (corrplot)
+##Crear matriz de correlación
+correlacion <-cor(Default[,c("balance","income")])
+##Graficar matriz de correlación
+corrplot(correlacion, method = "number", type= "upper")
+```
+
+**Interpretación: **
+En el gráfico de la matriz de correlación, se puede visualizar tres comparaciones:
+
+-**(balance&balance):**Posee valor de 1.00. Esto quiere decir que es normal, ya que siempre cuando una variable se correlaciona contra sí misma tiene el valor de 1.00.
+
+-**(income&income):**Posee valor de 1.00. Esto es normal, como se explicó anteriormente.
+
+-**(balance&income):**Posee valor de -0.15. Es decir, es un valor negativo, lo cual indica que existe una relación negativa demasiado débil (casi nula) entre ambas variables.
+En otras palabras, entre más aumente el ingreso, el saldo disminuye levemente.
+
+### 1.3 Del conjunto de datos indique las variables y los niveles de medición que tiene cada una. Así como el número de datos que contiene el archivo de datos. 
+	Elabore una pequeña descripción del archivo de datos, utilizando formato tabla de Rmarkdown.
+ 
+|Nombre de variable|Tipo de variable|      Niveles de medición   |N° datos|Descripción| 
+|------------------|----------------|----------------------------|------------------|------------------|
+|default           |   Factor (Categórica)   |Cualitativa nominal(binaria)|   10000       |¿Existe morosidad? (Sí o No)|
+|student           |  Factor (Categórica)   |Cualitativa nominal(binaria)|   10000       |¿Es el cliente  estudiante?(Sí o no)|
+|balance           |    Numérica(continua)    |Cuantitativa continua       |   10000       |Saldo promedio en la cuenta|
+|income            |    Numérica(continua)   |Cuantitativa continua       |   10000       |Ingreso anual del cliente|
+
+**Número de datos que contiene el archivo:** 10000 observaciones.
+
+**Descripción del archivo:** Este archivo de datos posee información financiera sobre 10000 clientes. Para ello se toman en cuenta, cuatro variables default(morosidad del cliente), student (si es estudiante), balance(saldo promedio de cuenta) e income (ingreso anual).
+
+# II Parte. Exploración de los datos
+ 
+### 2.1 Realizar un histograma con la variable Default y utilizar en  x = balance.
+	Parametrizar los datos con:
+	bins = 30, alpha = 0.7, position = "identity"
+	Utilice etiquetas:
+	title = "Distribución del balance según morosidad",
+	       x = "Balance", y = "Frecuencia"
+```{r}
+library(ggplot2)
+ggplot(Default, aes(x = balance, fill= default))+
+geom_histogram(bins = 30, alpha = 0.7, position = "identity")+
+  scale_fill_manual(values = c ("No"= "green", "Yes" = "red"))+
+labs(title = "Distribución del balance según morosidad ",
+     x = "Balance",
+     y = "Frecuencia",
+     caption = "Fuente: Conjunto de datos Default de la biblioteca ISLR2")
+``` 
+
+**Interpretación:**
+En este histograma se puede visualizar en color verde los clientes al día con sus pagos. Mientras, en color rojo se presentan los clientes que poseen algún tipo de morosidad.
+Teniendo eso claro, se puede decir que predominan los clientes que están al día(color verde) y que en la parte izquierda del gráfico, donde se encuentran los balances(saldos) más altos, se posicionan los clientes que presentan morosidad.
+En otras palabras, cuando los balances son bajos, los clientes pagan a tiempo, pero cuando los balances son altos aumenta la morosidad. Entonces, existe una relación positiva entre el balance y la morosidad.
+
+# III Parte. Ajuste e interpretación del modelo
+ 
+### 3.1 De acuerdo con la Idea clave de esta guía cuál es la variable dependiente y cuál o cuáles son las variables independientes.
+- La variable **dependiente** es default, porque es la respuesta que permite saber si el cliente es o no moroso.
+- La variable **independiente** es balance, porque en base al saldo promedio de la cuenta  predice la probabilidad de morosidad de los clientes. 
+
+### 3.2 A partir de la información anterior, ajustar un modelo de regresión logística, únicamente utilizando la variable balance. Justifique porque para este caso es mejor utilizar una regresión logística que una regresión lineal. (usar la función glm)
+
+```{r}
+##Ajustar el modelo de regresión logístico
+modelo <-glm(default ~ balance , data= Default, family = binomial)
+
+##Resumen del modelo logístico
+summary(modelo)
+``` 
+
+**Justificación: **
+En este caso se utiliza mejor el modelo regresión logística que una regresión lineal, porque la variable dependiente default es categórica dicotómica(Sí/No).
+En la regresión logística se usa ese tipo de variable descrito, ya que lo que se quiere conocer es la probabilidad de que suceda uno de los dos resultados. Mientras que en la lineal se evalúan variables continuas y no se evalúan probabilidades dicotómicas.
+Entonces, este modelo de regresión logística, es ideal para predecir la probabilidad
+de que un cliente pueda o no caer en la morosidad (default) en función de su saldo(balance).
+
+
+### 3.3 Interpretar el resumen del modelo según resultados del 3.2.
+- Del modelo anterior, se encuentra que la ecuación es  -1.065e+01**+**5.499e-03(balance).
+- El coeficiente balance es de 5.499e-03: Es positivo, lo cual indica que a mayor saldo, los clientes aumentan en default (tienen a la morosidad).
+
+- El valor p asociado es de <2e-16 < 0.05. Esto indica que es estadísticamente significativo. Es decir, la probabilidad de que haya morosidad, tiende a aumentar con un balance alto.
+
+- Como la desviación nula es de 2920.6 y la residual es de 1596.5, quiere decir que al a ver esa diferencia, el modelo mejora mucho la predicción.
+
+### 3.4 Interpretar los coeficientes del modelo  
+- **Intercepto(-1.065e+01):**Este es el logit de la probabilidad de morosidad cuando el balance es de 0. El intercepto tiene como función fijar el punto de partida de la curva. Al ser negativo el valor, el punto de partida es más bajo.
+
+- **balance(5.499e-03):**Por cada unidad adicional en el balance, el log -odds de morosidad aumenta. Como el valor es positivo, esto indica que a mayor balance mayor probalidad de morosidad.Es estadíticamente significativo, ya que si se presenta asociación.
+
+# Referencias
